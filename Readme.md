@@ -1,180 +1,190 @@
 # NoAn — No Operator Attached Network
 
-> **Un réseau sans opérateur. Vos données, vos ondes.**
+> **A network with no operator. Your data, your airwaves.**
+
+🇫🇷 [Version française](Readme.fr.md)
 
 ---
 
-## L'idée
+## The idea
 
-**NoAn permet à n'importe qui de déployer rapidement, où qu'il soit, son propre réseau radio pour transmettre de petites quantités de données, simplement et pour un coût minimal.**
+**NoAn lets anyone quickly deploy their own radio network, wherever they are, to send small amounts of data — simply and at minimal cost.**
 
-Pas d'opérateur télécom, pas d'abonnement, pas de carte SIM, pas de dépendance à un cloud : quelques cartes électroniques à une vingtaine d'euros, une antenne, un vieil ordinateur ou un Raspberry Pi, et votre réseau fonctionne, en ville comme en pleine campagne, là où il n'y a pas de couverture mobile.
+No telecom operator, no subscription, no SIM card, no cloud dependency: a few electronic boards at around twenty euros each, an antenna, an old computer or a Raspberry Pi, and your network is up and running — in the city or deep in the countryside, wherever there is no mobile coverage.
 
-NoAn est pensé pour des données **petites mais utiles** : une température, une alerte, un niveau, une position, un état, un court message.
-
----
-
-## Pour quoi faire ?
-
-NoAn est idéal pour :
-
-- **l'IoT** — capteurs connectés, objets autonomes, domotique étendue ;
-- **la télésurveillance** — alertes d'intrusion, ouverture de porte ou de portail, détection de présence, surveillance de sites isolés ;
-- **le monitoring passif** — relevés réguliers sans intervention : météo, niveau d'eau d'une cuve ou d'une rivière, humidité d'un sol, température d'une serre ou d'une chambre froide, état d'une batterie ou d'un panneau solaire ;
-- **les zones sans réseau** — exploitations agricoles, chantiers, refuges, terrains isolés, zones sinistrées ;
-- **l'expérimentation et l'apprentissage** — comprendre et construire un vrai réseau, de la radio jusqu'au serveur.
-
-NoAn n'est **pas** fait pour la vidéo, la voix ou les gros fichiers : c'est un réseau de petites données.
+NoAn is designed for **small but useful** data: a temperature, an alert, a level, a position, a state, a short message.
 
 ---
 
-## Les principes
+## What is it for?
 
-- **Simple** — du matériel courant (ESP32, Arduino), l'Arduino IDE, un serveur sur n'importe quel PC.
-- **Longue portée** — plusieurs kilomètres entre un terminal et une station de base, grâce à LoRa.
-- **Rapide à déployer** — les stations de base sont « bêtes » et interchangeables : on les ajoute, on les déplace, sans rien reconfigurer.
-- **Autonome** — fonctionne sans Internet ; la connexion à Internet est une option.
-- **Maîtrisé** — toutes les données passent par **votre** serveur et restent chez vous.
-- **Ouvert** — protocole, code et choix matériels documentés et libres.
+NoAn is ideal for:
+
+- **IoT** — connected sensors, autonomous devices, extended home automation;
+- **remote surveillance** — intrusion alerts, door or gate opening, presence detection, monitoring of isolated sites;
+- **passive monitoring** — regular readings with no human intervention: weather, water level in a tank or a river, soil moisture, temperature in a greenhouse or a cold room, battery or solar panel status;
+- **areas without coverage** — farms, construction sites, mountain huts, remote land, disaster zones;
+- **experimentation and learning** — understand and build a real network, from the radio all the way to the server.
+
+NoAn is **not** meant for video, voice or large files: it is a small-data network.
+
+---
+
+## Principles
+
+- **Simple** — common hardware (ESP32, Arduino), the Arduino IDE, a server on any PC.
+- **Long range** — several kilometers between an END DEVICE and a BASE STATION, thanks to LoRa.
+- **Fast to deploy** — BASE STATIONS are "dumb" and interchangeable: add them, move them, nothing to reconfigure.
+- **Autonomous** — works without Internet; the Internet connection is optional.
+- **Under your control** — all data goes through **your** DATA CENTER and stays with you.
+- **Open** — protocol, code and hardware choices are documented and free.
 
 ---
 
 ## Architecture
 
-Un réseau NoAn repose sur trois briques : les **END DEVICES**, les **BASE STATIONS** et le **DATA CENTER**.
+A NoAn network is built from three building blocks: **END DEVICES**, **BASE STATIONS** and the **DATA CENTER**.
 
 ```
-                 ┌───────────────────────────────┐
-                 │     DATA CENTER — remote      │   (optionnel)
-                 │  Internet · multi-réseaux ·   │
-                 │       tableau de bord         │
-                 └───────────────┬───────────────┘
-                                 │ Internet
-                 ┌───────────────┴───────────────┐
-                 │     DATA CENTER — local       │
-                 │      PC / Raspberry Pi        │
-                 │  routage · auth · stockage    │
-                 └───┬───────────┬───────────┬───┘
-             USB/série      Wi-Fi/IP         GSM
-                 │               │             │
-          ┌──────┴──────┐ ┌──────┴──────┐ ┌────┴────────┐
-          │    BASE     │ │    BASE     │ │    BASE     │
-          │  STATION 0  │ │  STATION 1  │ │  STATION 2  │
-          │   (câblée)  │ │             │ │             │
-          └──────┬──────┘ └──────┬──────┘ └──────┬──────┘
-       ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ Radio LoRa 868 MHz ~ ~ ~ ~ ~ ~ ~ ~
-             │      │        │        │          │
-          ┌──┴─┐ ┌──┴─┐   ┌──┴─┐   ┌──┴─┐     ┌──┴─┐
-          │ A  │ │ B  │   │ C  │   │ D  │     │ E  │   END DEVICES
-          └────┘ └────┘   └────┘   └────┘     └────┘
+          ┌───────────────────────────────────────────────┐
+          │              DATA CENTER — remote             │   (optional)
+          │            Internet · multi-network           │
+          │                   dashboard                   │
+          └───────────────────────┬───────────────────────┘
+                                  │ Internet
+          ┌───────────────────────┴───────────────────────┐
+          │              DATA CENTER — local              │
+          │               PC / Raspberry Pi               │
+          │            routing · auth · storage           │
+          └──────┬────────────────┬────────────────┬──────┘
+            USB/serial        Wi-Fi/IP            GSM
+                 │                │                │
+          ┌──────┴──────┐  ┌──────┴──────┐  ┌──────┴──────┐
+          │     BASE    │  │     BASE    │  │     BASE    │
+          │  STATION 0  │  │  STATION 1  │  │  STATION 2  │
+          │   (wired)   │  │             │  │             │
+          └──────┬──────┘  └──────┬──────┘  └──────┬──────┘
+       ~ ~ ~ ~ ~ ~ ~ ~ ~ Radio LoRa 868 MHz ~ ~ ~ ~ ~ ~ ~ ~ ~
+             │      │           │           │           │
+           ┌─┴──┐ ┌─┴──┐      ┌─┴──┐      ┌─┴──┐      ┌─┴──┐
+           │ A  │ │ B  │      │ C  │      │ D  │      │ E  │   END DEVICES
+           └────┘ └────┘      └────┘      └────┘      └────┘
 ```
 
-### Les rôles
+### Roles
 
-| Brique | Ce qu'elle fait | Matériel type | Dossier |
+| Building block | What it does | Typical hardware | Folder |
 |---|---|---|---|
-| **END DEVICE** | L'équipement final, sur le terrain : lit des capteurs ou commande un actionneur, envoie et reçoit de petits messages radio. Peut dormir pour économiser sa batterie. | Heltec WiFi LoRa 32, Arduino + shield LoRa, cartes nRF52840 | `end_device/` |
-| **BASE STATION** | L'antenne du réseau : écoute la radio et transmet chaque message reçu au DATA CENTER, avec la qualité du signal (RSSI, SNR). Relaie aussi les messages du DATA CENTER vers les END DEVICES. Ne prend aucune décision. | Heltec WiFi LoRa 32 | `base_station/` |
-| **BASE STATION câblée** | Une BASE STATION branchée directement sur le DATA CENTER local en USB/série, sans Wi-Fi. Idéale pour démarrer. | Heltec WiFi LoRa 32, Arduino + shield Dragino | `base_station/` |
-| **BASE STATION GSM** | Une BASE STATION isolée, hors de portée du Wi-Fi, qui rejoint le DATA CENTER par le réseau mobile. Permet de couvrir un site distant (champ, refuge, chantier) avec une seule carte SIM, quel que soit le nombre d'END DEVICES autour. | Heltec WiFi LoRa 32 + modem cellulaire 4G / LTE-M | `base_station/` |
-| **DATA CENTER — local** | Le cerveau du réseau, sur place : authentifie les END DEVICES, élimine les doublons, enregistre les données, route les messages, met en attente les envois. Fonctionne sans Internet. | PC, Raspberry Pi, mini-PC | `datacenter/local/` |
-| **DATA CENTER — remote** | Optionnel, accessible par Internet : centralise un ou plusieurs réseaux NoAn, sauvegarde les données, propose un accès à distance. | Serveur en ligne, VPS | `datacenter/remote/` |
+| **END DEVICE** | The field device: reads sensors or drives an actuator, sends and receives small radio messages. Can sleep to save battery. | Heltec WiFi LoRa 32, Arduino + LoRa shield, nRF52840 boards | `end_device/` |
+| **BASE STATION** | The network's antenna: listens to the radio and forwards every received message to the DATA CENTER, along with signal quality (RSSI, SNR). Also relays messages from the DATA CENTER to END DEVICES. Makes no decisions. | Heltec WiFi LoRa 32 | `base_station/` |
+| **Wired BASE STATION** | A BASE STATION plugged directly into the local DATA CENTER over USB/serial, without Wi-Fi. Ideal to get started. | Heltec WiFi LoRa 32, Arduino + Dragino shield | `base_station/` |
+| **GSM BASE STATION** | An isolated BASE STATION, out of Wi-Fi range, that reaches the DATA CENTER through the mobile network. Covers a remote site (field, mountain hut, construction site) with a single SIM card, however many END DEVICES are around. | Heltec WiFi LoRa 32 + 4G / LTE-M cellular modem | `base_station/` |
+| **DATA CENTER — local** | The brain of the network, on site: authenticates END DEVICES, removes duplicates, stores data, routes messages, queues outgoing messages. Works without Internet. | PC, Raspberry Pi, mini-PC | `datacenter/local/` |
+| **DATA CENTER — remote** | Optional, reachable over the Internet: aggregates one or several NoAn networks, backs up data, provides remote access. | Online server, VPS | `datacenter/remote/` |
 
-### Comment ça marche
+### How it works
 
-- **Premier arrivé, premier servi** — un END DEVICE n'est rattaché à aucune BASE STATION en particulier. Il émet, et toutes les BASE STATIONS à portée transmettent son message. Le DATA CENTER garde le premier exemplaire, supprime les doublons et retient la BASE STATION qui capte le mieux cet END DEVICE pour lui répondre plus tard.
-- **Tout passe par le DATA CENTER** — même les messages d'un END DEVICE à un autre. Les END DEVICES et les BASE STATIONS restent simples ; toute l'intelligence est au même endroit, facile à faire évoluer.
-- **Des BASE STATIONS sans état** — on peut ajouter, déplacer ou retirer une BASE STATION à tout moment, sans rien reconfigurer.
-- **Local d'abord, remote ensuite** — le réseau fonctionne entièrement avec le DATA CENTER local ; le DATA CENTER remote ne fait qu'étendre l'accès et la sauvegarde via Internet.
-- **Trois liens possibles entre BASE STATION et DATA CENTER** — USB/série (BASE STATION câblée), Wi-Fi/IP, ou GSM pour les sites isolés. Le choix du lien ne change rien pour les END DEVICES : ils parlent toujours la même radio et le même protocole.
-- **Le GSM reste une option** — les END DEVICES ne dépendent jamais d'un opérateur. Seule une BASE STATION isolée peut, si besoin, emprunter le réseau mobile pour rejoindre le DATA CENTER : une seule carte SIM pour toute une zone, au lieu d'une par capteur.
+- **First come, first served** — an END DEVICE is not attached to any particular BASE STATION. It transmits, and every BASE STATION in range forwards its message. The DATA CENTER keeps the first copy, drops duplicates and remembers which BASE STATION hears that END DEVICE best, to reply to it later.
+- **Everything goes through the DATA CENTER** — even messages from one END DEVICE to another. END DEVICES and BASE STATIONS stay simple; all the intelligence lives in one place, easy to evolve.
+- **Stateless BASE STATIONS** — a BASE STATION can be added, moved or removed at any time, with nothing to reconfigure.
+- **Local first, remote second** — the network runs entirely on the local DATA CENTER; the remote DATA CENTER only extends access and backup over the Internet.
+- **Three possible links between BASE STATION and DATA CENTER** — USB/serial (wired BASE STATION), Wi-Fi/IP, or GSM for isolated sites. The choice of link changes nothing for END DEVICES: they always speak the same radio and the same protocol.
+- **GSM remains optional** — END DEVICES never depend on an operator. Only an isolated BASE STATION may, if needed, use the mobile network to reach the DATA CENTER: one SIM card for a whole area, instead of one per sensor.
 
 ---
 
-## Les types de messages
+## Message types
 
-| Type | Sens | Exemple |
+| Type | Direction | Example |
 |---|---|---|
-| **E2M** — *End to Master* | terminal → maître | un capteur envoie une mesure |
-| **E2E** — *End to End* | terminal → maître → terminal | le terminal A envoie un message au terminal B |
-| **M2E** — *Master to End* | maître → terminal | le serveur envoie une commande à un actionneur |
-| **ACK** | dans les deux sens | accusé de réception |
+| **E2M** — *End to Master* | END DEVICE → DATA CENTER | a sensor sends a reading |
+| **E2E** — *End to End* | END DEVICE → DATA CENTER → END DEVICE | END DEVICE A sends a message to END DEVICE B |
+| **M2E** — *Master to End* | DATA CENTER → END DEVICE | the DATA CENTER sends a command to an actuator |
+| **ACK** | both ways | delivery acknowledgment |
 
-**Terminaux sur batterie :** ils dorment la plupart du temps et ne peuvent pas écouter en permanence. Après chaque émission, un terminal ouvre une courte **fenêtre d'écoute** ; le maître en profite pour lui livrer les messages en attente. Un terminal branché sur secteur, lui, peut écouter en continu.
+**Battery-powered END DEVICES:** they sleep most of the time and cannot listen continuously. After each transmission, an END DEVICE opens a short **receive window**; the DATA CENTER uses it to deliver any queued messages. A mains-powered END DEVICE can listen continuously.
 
 ---
 
-## Format des paquets (ébauche)
+## Packet format (draft)
 
-Tous les paquets partagent un en-tête binaire compact de 7 octets :
+All packets share a compact 7-byte binary header:
 
 ```
 ┌──────────┬───────────┬─────────────┬───────────┬─────────────────────┐
-│ ver|type │  source   │ destination │  numéro   │   données utiles    │
-│ 1 octet  │ 2 octets  │  2 octets   │ 2 octets  │ jusqu'à ~200 octets │
+│ ver|type │  source   │ destination │ sequence  │       payload       │
+│  1 byte  │  2 bytes  │   2 bytes   │  2 bytes  │  up to ~200 bytes   │
 └──────────┴───────────┴─────────────┴───────────┴─────────────────────┘
+```
 
-> ⚠️ Le protocole est une ébauche et évoluera jusqu'à la version 1.0.
+> ⚠️ The protocol is a draft and will change until version 1.0.
 
 ---
 
-## Performances attendues
+## Expected performance
 
-| | Valeur typique |
+| | Typical value |
 |---|---|
-| Portée en ville | 1 à 3 km |
-| Portée à la campagne | 5 à 15 km |
-| Portée en vue directe (station sur un point haut) | 20 à 50 km et plus |
-| Débit | de 0,3 à ~20 kbit/s selon les réglages |
+| Range, urban | 1 to 3 km |
+| Range, rural | 5 to 15 km |
+| Range, line of sight (BASE STATION on a high point) | 20 to 50 km and more |
+| Data rate | 0.3 to ~20 kbit/s depending on settings |
 
 ---
 
-## Radio et réglementation 
+## Radio and regulations
 
-NoAn utilise des bandes libres de licence.
-À terme, la couche radio sera séparée du protocole : NoAn pourra fonctionner sur LoRa, mais aussi sur d'autres modulations (GFSK, etc.).
-
----
-
-## Sécurité
-
+NoAn uses license-free bands.
+In the long run, the radio layer will be separated from the protocol: NoAn will be able to run on LoRa, but also on other modulations (GFSK, etc.).
 
 ---
 
-## Organisation du dépôt (prévue)
+## Security
+
+*To be completed.*
+
+---
+
+## Repository structure
 
 ```
-noan/
-├── firmware/
-│   ├── terminal/        # programme des terminaux (ESP32 / Arduino)
-│   ├── base-station/    # programme des stations de base (radio → Wi-Fi/IP)
-│   ├── main-node/       # programme du nœud principal (radio ↔ USB)
-│   └── common/          # réglages et format de paquet partagés
-├── server/              # serveur maître (routage, authentification, stockage)
-├── docs/                # spécification du protocole, guides matériels
-└── README.md
+NoAn-NoOperatorAttachedNetwork/
+├── end_device/          # END DEVICE firmware
+│   ├── tx/              # transmission
+│   ├── rx/              # reception
+│   └── encryption/      # encryption
+├── base_station/        # BASE STATION firmware
+│   ├── tx/
+│   ├── rx/
+│   └── encryption/
+├── datacenter/
+│   ├── local/           # local DATA CENTER (routing, authentication, storage)
+│   └── remote/          # remote DATA CENTER (optional, over the Internet)
+├── LICENSE
+├── Readme.md            # English version
+└── Readme.fr.md         # French version
 ```
 
 ---
 
-## Contribuer
+## Contributing
 
-NoAn est un projet fait maison, et toutes les contributions sont bienvenues :
+NoAn is a DIY project, and all contributions are welcome:
 
-- testez-le sur de nouvelles cartes et partagez vos résultats de portée ;
-- améliorez les programmes ou le serveur ;
-- rédigez des guides et de la documentation ;
-- ouvrez des *issues* pour proposer des idées ou poser des questions.
+- test it on new boards and share your range results;
+- improve the firmware or the DATA CENTER;
+- write guides and documentation;
+- open *issues* to suggest ideas or ask questions.
 
-Avant un changement important, ouvrez d'abord une *issue* pour en discuter.
+Before any major change, please open an *issue* first to discuss it.
 
 ---
 
-## Licence
+## License
 
-MIT — voir [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](LICENSE).
 
 ---
 
 **NoAn — No Operator Attached Network.**
-*Petites données, longue portée, aucun opérateur.*
+*Small data, long range, no operator.*
